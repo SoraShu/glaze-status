@@ -1,0 +1,39 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="$(var.ProductName)" Manufacturer="SoraShu" Version="$(var.Version)"
+           UpgradeCode="2608E1D1-4D64-4382-A38F-1D9C4DC27803" Scope="perUser"
+           Language="1033" InstallerVersion="500" Compressed="yes">
+    <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of Glaze Status is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="Status.ico" SourceFile="src\GlazeStatus\Status.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Status.ico" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="Glaze Status">
+        <Component Id="Application" Guid="C6F0AD41-D009-4137-ACE5-D40C73D7A57E">
+          <File Id="StatusExe" Source="$(var.Payload)\GlazeStatus.exe" />
+          <File Id="Launcher" Source="$(var.Payload)\Start-with-GlazeWM.cmd" />
+          <File Id="QuickStart" Source="$(var.Payload)\README.txt" />
+          <File Id="License" Source="$(var.Payload)\LICENSE" />
+          <File Id="RuntimeNotices" Source="$(var.Payload)\THIRD-PARTY-NOTICES.txt" />
+          <Shortcut Directory="AppMenu" Id="StatusShortcut" Name="Glaze Status" Target="[#StatusExe]"
+                    WorkingDirectory="INSTALLFOLDER" Icon="Status.ico" />
+          <Shortcut Directory="AppMenu" Id="CombinedShortcut" Name="Glaze Status with GlazeWM" Target="[#StatusExe]"
+                    Arguments="--start" WorkingDirectory="INSTALLFOLDER" Icon="Status.ico"
+                    Description="Start Glaze Status and GlazeWM" />
+          <RegistryValue Root="HKCU" Key="Software\SoraShu\GlazeStatus" Name="Version"
+                         Type="string" Value="[ProductVersion]" KeyPath="yes" />
+          <RemoveFolder Id="RemoveAppFolder" On="uninstall" />
+          <RemoveFolder Id="RemoveAppMenu" Directory="AppMenu" On="uninstall" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenu" Name="Glaze Status" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Glaze Status" Level="1">
+      <ComponentRef Id="Application" />
+    </Feature>
+  </Package>
+</Wix>

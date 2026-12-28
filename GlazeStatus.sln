@@ -1,0 +1,36 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{8F797995-002F-47EE-8415-F934F9FE8055}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GlazeStatus", "src\GlazeStatus\GlazeStatus.csproj", "{BEE81A96-DBEB-4AD9-8ECC-3CFCCA33E6CD}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{8EC032DA-D54E-4444-A72E-E2205EBD5E4E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GlazeStatus.Tests", "tests\GlazeStatus.Tests\GlazeStatus.Tests.csproj", "{60B609EF-64B2-4B04-8ADB-EE937EDB23DB}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{BEE81A96-DBEB-4AD9-8ECC-3CFCCA33E6CD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BEE81A96-DBEB-4AD9-8ECC-3CFCCA33E6CD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BEE81A96-DBEB-4AD9-8ECC-3CFCCA33E6CD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BEE81A96-DBEB-4AD9-8ECC-3CFCCA33E6CD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{60B609EF-64B2-4B04-8ADB-EE937EDB23DB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{60B609EF-64B2-4B04-8ADB-EE937EDB23DB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{60B609EF-64B2-4B04-8ADB-EE937EDB23DB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{60B609EF-64B2-4B04-8ADB-EE937EDB23DB}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{BEE81A96-DBEB-4AD9-8ECC-3CFCCA33E6CD} = {8F797995-002F-47EE-8415-F934F9FE8055}
+		{60B609EF-64B2-4B04-8ADB-EE937EDB23DB} = {8EC032DA-D54E-4444-A72E-E2205EBD5E4E}
+	EndGlobalSection
+EndGlobal

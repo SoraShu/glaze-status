@@ -1,0 +1,24 @@
+<Project>
+  <!-- WPF loads types via XAML, and the tray uses WinForms. Do not run the
+       unsupported IL trimmer on these frameworks. Keep the complete assemblies
+       used at runtime, including UI Automation providers and WPF themes. -->
+  <PropertyGroup Condition="'$(GlazeReducePackage)' == 'true' and '$(SelfContained)' == 'true'">
+    <SatelliteResourceLanguages>zh-Hans;zh-Hant</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <Target Name="GlazeReduceRuntimeFiles" AfterTargets="ResolveRuntimePackAssets"
+          Condition="'$(GlazeReducePackage)' == 'true' and '$(SelfContained)' == 'true' and '$(RuntimeIdentifier)' == 'win-x64'">
+    <ItemGroup>
+      <!-- Design-time tools, Visual Basic, the Ribbon and the WinForms/WPF
+           control host are unused. Only match files from the .NET runtime packs. -->
+      <_UnusedRuntimeNames Include="System.Design.dll;System.Drawing.Design.dll;System.Windows.Forms.Design.dll;System.Windows.Forms.Design.Editors.dll;System.Windows.Forms.Design.resources.dll" />
+      <_UnusedRuntimeNames Include="Microsoft.VisualBasic.dll;Microsoft.VisualBasic.Core.dll;Microsoft.VisualBasic.Forms.dll;Microsoft.VisualBasic.Forms.resources.dll" />
+      <_UnusedRuntimeNames Include="System.Windows.Controls.Ribbon.dll;System.Windows.Controls.Ribbon.resources.dll;WindowsFormsIntegration.dll;WindowsFormsIntegration.resources.dll" />
+      <_RemovedRuntimeFiles Include="@(RuntimePackAsset)" />
+      <RuntimePackAsset Remove="@(_UnusedRuntimeNames)" MatchOnMetadata="Filename;Extension" />
+      <_RemovedRuntimeFiles Remove="@(RuntimePackAsset)" />
+      <ReferenceCopyLocalPaths Remove="@(_RemovedRuntimeFiles)" />
+    </ItemGroup>
+    <Message Importance="high" Text="Glaze Status omitted @(_RemovedRuntimeFiles->Count()) optional runtime files." />
+  </Target>
+</Project>

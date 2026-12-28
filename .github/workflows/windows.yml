@@ -1,0 +1,51 @@
+name: Windows release check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build and verify Windows x64 packages
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build the solution
+        run: dotnet build GlazeStatus.sln -c Release
+
+      - name: Run offline tests
+        run: dotnet run --project tests/GlazeStatus.Tests -c Release --no-build
+
+      - name: Build standalone and Lite packages
+        id: packages
+        run: |
+          $version = ([xml](Get-Content -Raw src/GlazeStatus/GlazeStatus.csproj)).Project.PropertyGroup.Version
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "v$version" }
+          ./scripts/package.ps1 -Tag $tag
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Verify MSI installation, edition switches, ZIP contents and uninstall
+        env:
+          VERSION: ${{ steps.packages.outputs.version }}
+        run: ./scripts/test-install.ps1 -Version $env:VERSION
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x64
+          path: artifacts/release/${{ steps.packages.outputs.version }}/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
