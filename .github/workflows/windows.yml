@@ -38,6 +38,7 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Verify MSI installation, edition switches, ZIP contents and uninstall
+        timeout-minutes: 6
         env:
           VERSION: ${{ steps.packages.outputs.version }}
         run: ./scripts/test-install.ps1 -Version $env:VERSION

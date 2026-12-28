@@ -36,15 +36,29 @@ function Assert-CleanAccount {
 function Invoke-GlazeInstaller([string]$Action, [string]$Suffix) {
     $log = Join-Path $root "artifacts\msi-$Action$Suffix.log"
     $arguments = "/$Action `"$base$Suffix.msi`" /qn /norestart /L*v `"$log`""
-    $process = Start-Process -FilePath msiexec.exe -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
-    if ($process.ExitCode -ne 0) {
-        Get-Content -LiteralPath $log | Select-String -Pattern 'Return value 3' -Context 12,1
-        throw "msiexec /$Action returned $($process.ExitCode)"
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    Write-Host "Starting msiexec /$Action for GlazeStatus$Suffix."
+    # Wait for this MSI transaction only. Start-Process -Wait also tracks descendants,
+    # which can include Windows Installer helper processes that outlive the transaction.
+    $process = Start-Process -FilePath msiexec.exe -ArgumentList $arguments -WindowStyle Hidden -PassThru
+    try {
+        if (!$process.WaitForExit(120000)) {
+            Get-Content -LiteralPath $log -Tail 20 -ErrorAction SilentlyContinue
+            throw "Timed out waiting for msiexec /$Action for GlazeStatus$Suffix."
+        }
+        if ($process.ExitCode -ne 0) {
+            Get-Content -LiteralPath $log | Select-String -Pattern 'Return value 3' -Context 12,1
+            throw "msiexec /$Action returned $($process.ExitCode)"
+        }
+        Write-Host "Completed msiexec /$Action for GlazeStatus$Suffix in $($timer.ElapsedMilliseconds) ms."
+    } finally {
+        $process.Dispose()
     }
 }
 
 function Test-GlazeEdition([string]$Suffix) {
     $name = if ($Suffix -eq '-lite') { 'Glaze Status Lite' } else { 'Glaze Status' }
+    Write-Host "Checking $name product registration and files."
     $products = @(Get-GlazeProducts)
     if ($products.Count -ne 1 -or $products[0].Name -ne $name -or $products[0].Version -ne $Version) {
         throw "Expected one $name $Version MSI registration. Found $($products.Count). $($products | Out-String)"
@@ -78,11 +92,17 @@ function Test-GlazeEdition([string]$Suffix) {
         }
     }
     # Exercise the published entry point without requiring Explorer or starting GlazeWM.
+    Write-Host "Checking $name entry point."
     $app = Start-Process -FilePath $exe -ArgumentList '--exit' -WindowStyle Hidden -PassThru
-    if (!$app.WaitForExit(30000) -or $app.ExitCode -ne 0) { throw 'Installed application failed to start' }
+    try {
+        if (!$app.WaitForExit(30000) -or $app.ExitCode -ne 0) { throw 'Installed application failed to start' }
+    } finally {
+        $app.Dispose()
+    }
     Write-Host "Verified $name $Version, installation, ZIP contents, shortcuts and entry point."
 }
 
+Write-Host 'Checking for previous installations.'
 Assert-CleanAccount
 foreach ($first in '', '-lite') {
     $other = if ($first -eq '') { '-lite' } else { '' }
