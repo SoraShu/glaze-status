@@ -9,12 +9,20 @@ $base = Join-Path $out "GlazeStatus-$Version-win-x64"
 $installDir = Join-Path $env:LOCALAPPDATA 'Glaze Status'
 $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Glaze Status'
 $key = 'HKCU:\Software\SoraShu\GlazeStatus'
-$uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+$installer = New-Object -ComObject WindowsInstaller.Installer
+$manifest = [xml](Get-Content -Raw -LiteralPath (Join-Path $root 'installer\Package.wxs'))
+$upgradeCode = ([guid]$manifest.Wix.Package.UpgradeCode).ToString('B').ToUpperInvariant()
 $exe = Join-Path $installDir 'GlazeStatus.exe'
 
 function Get-GlazeProducts {
-    Get-ChildItem -LiteralPath $uninstall -ErrorAction SilentlyContinue |
-        Get-ItemProperty | Where-Object DisplayName -In 'Glaze Status','Glaze Status Lite'
+    # Per-user MSI products need not have a separate entry in HKCU's Uninstall key.
+    foreach ($code in $installer.RelatedProducts($upgradeCode)) {
+        [pscustomobject]@{
+            Code = $code
+            Name = $installer.ProductInfo($code, 'ProductName')
+            Version = $installer.ProductInfo($code, 'VersionString')
+        }
+    }
 }
 
 function Assert-CleanAccount {
@@ -38,11 +46,13 @@ function Invoke-GlazeInstaller([string]$Action, [string]$Suffix) {
 function Test-GlazeEdition([string]$Suffix) {
     $name = if ($Suffix -eq '-lite') { 'Glaze Status Lite' } else { 'Glaze Status' }
     $products = @(Get-GlazeProducts)
-    if ($products.Count -ne 1 -or $products[0].DisplayName -ne $name -or
-        $products[0].DisplayVersion -ne $Version -or
-        (Get-Item -LiteralPath $exe).VersionInfo.FileVersion -ne "$Version.0" -or
-        (Get-ItemPropertyValue -LiteralPath $key -Name Version) -ne $Version) {
-        throw "Expected a single $name $Version installation."
+    if ($products.Count -ne 1 -or $products[0].Name -ne $name -or $products[0].Version -ne $Version) {
+        throw "Expected one $name $Version MSI registration. Found $($products.Count). $($products | Out-String)"
+    }
+    $fileVersion = (Get-Item -LiteralPath $exe).VersionInfo.FileVersion
+    $registeredVersion = Get-ItemPropertyValue -LiteralPath $key -Name Version
+    if ($fileVersion -ne "$Version.0" -or $registeredVersion -ne $Version) {
+        throw "Expected $Version. File version $fileVersion, settings key $registeredVersion."
     }
     $archive = [IO.Compression.ZipFile]::OpenRead("$base$Suffix-portable.zip")
     try {
